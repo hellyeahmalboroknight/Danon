@@ -1,25 +1,22 @@
-const express = require("express");
-const cors = require("cors")
-const db = require("./db.js")
+const express = require('express')
+const cors = require('cors')
+const path = require('path')
+const { PrismaClient } = require('@prisma/client')
+const { trackRouter } = require('./routes/trackRoutes')
 
-const app = express();
-app.use(cors({
-    origin: "*",
-    allowedHeaders: "*",
-    methods: "*"
-}))
-app.use(express.static("static"))
+const app = express()
+const prisma = new PrismaClient()
+const port = process.env.PORT || 3000
+
+app.use(cors({ origin: true }))
 app.use(express.json())
-app.use(express.urlencoded({extended: true}))
+app.use('/uploads', express.static(path.join(__dirname, 'static', 'uploads')))
+app.use('/api/tracks', trackRouter(prisma))
 
-app.get("/", async (req, res)=>{
-    try{
-        let [result, _] = await db.query("SHOW TABLES")
-        res.status(200).json(result)
-    }catch(error){
-        res.status(500).send(error.message)
-        console.log(error)
-    }
+app.get('/api/status', (req, res) => {
+  res.json({ status: 'ok' })
 })
 
-app.listen(3000, () => console.log("Server started on port 3000"));
+app.listen(port, () => {
+  console.log(`Server listening on ${port}`)
+})
